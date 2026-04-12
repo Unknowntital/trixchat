@@ -1,50 +1,253 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TRIX</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TrixChat — Vanishing Conversations</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="login-screen" class="screen">
-        <div class="login-container">
-            <h1 class="logo"><span class="bracket"></span>TRIXCHAT<span class="bracket"></span></h1>
-            <p class="subtitle">Enter a shared IP address to join the same room</p>
+<div class="scan-line"></div>
+<div class="particles" id="particles"></div>
 
-            <label>USERNAME</label>
-            <input type="text" id="username" placeholder="e.g. alice" autocomplete="off">
-
-            <label>IP ADDRESS (ROOM CODE)</label>
-            <input type="text" id="roomcode" placeholder="e.g. 192.168.1.1" autocomplete="off">
-
-            <button id="connect-btn">CONNECT &rarr;</button>
+<div class="screen" id="landing">
+  <div style="width:100%;height:100%;overflow-y:auto;display:flex;justify-content:center;">
+    <div class="landing-inner">
+      <div class="logo-area">
+        <div class="logo-icon">🔮</div>
+        <div class="logo-name">TrixChat</div>
+        <div class="logo-tagline">// ephemeral · encrypted · untraceable</div>
+      </div>
+      <div class="feature-pills">
+        <div class="pill"><div class="pill-dot"></div>E2E encrypted</div>
+        <div class="pill"><div class="pill-dot purple"></div>Auto-vanishing</div>
+        <div class="pill"><div class="pill-dot pink"></div>Secret codes</div>
+        <div class="pill"><div class="pill-dot"></div>No accounts</div>
+        <div class="pill"><div class="pill-dot purple"></div>Zero logs</div>
+      </div>
+      <div class="landing-form">
+        <div class="input-group">
+          <span class="icon">👤</span>
+          <input class="input-field" id="username-input" type="text" placeholder="Choose your alias..." maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
+        <button class="btn-primary" onclick="goToRoomSetup()">Create a Secret Room →</button>
+        <div class="divider">or join existing</div>
+        <div class="input-group">
+          <span class="icon">🔑</span>
+          <input class="input-field" id="join-code-input" type="text" placeholder="Enter room code..." maxlength="8" style="text-transform:uppercase;letter-spacing:3px;" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+        </div>
+        <button class="btn-secondary" onclick="joinRoom()">Join Room</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="room-setup">
+  <div style="width:100%;height:100%;overflow-y:auto;display:flex;justify-content:center;">
+    <div class="setup-inner">
+      <div style="text-align:center;padding-bottom:0.25rem;">
+        <div class="logo-name" style="font-size:clamp(1.6rem,6vw,2.2rem);">Configure Room</div>
+        <div class="logo-tagline" style="margin-top:0.3rem;">// set your vanish protocols</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">⏱ Message Lifetime</div>
+        <div class="panel-sub">// messages self-destruct after this duration</div>
+        <div class="timer-grid">
+          <div class="timer-btn" onclick="selectTimer(this,10)">10s</div>
+          <div class="timer-btn" onclick="selectTimer(this,30)">30s</div>
+          <div class="timer-btn" onclick="selectTimer(this,60)">1m</div>
+          <div class="timer-btn active" onclick="selectTimer(this,300)">5m</div>
+          <div class="timer-btn" onclick="selectTimer(this,3600)">1h</div>
+          <div class="timer-btn" onclick="selectTimer(this,86400)">24h</div>
+          <div class="timer-btn" onclick="selectTimer(this,-1)">Read</div>
+          <div class="timer-btn" onclick="selectTimer(this,0)">Never</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">🛡 Security Settings</div>
+        <div class="panel-sub">// configure privacy shields</div>
+        <div class="toggle-row"><div><div class="toggle-label">Screenshot Alert</div><div class="toggle-desc">// notify when captured</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div><div class="toggle-label">Ghost Mode</div><div class="toggle-desc">// hide read receipts</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div><div class="toggle-label">Typing Indicators</div><div class="toggle-desc">// show when composing</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="toggle-row"><div><div class="toggle-label">Max Members Lock</div><div class="toggle-desc">// lock after 2 users</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="setup-btns">
+        <button class="btn-secondary" style="flex:1;" onclick="goBack()">← Back</button>
+        <button class="btn-primary" style="flex:2;" onclick="createRoom()">🔮 Launch Room</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="chat">
+  <div class="chat-layout">
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="sidebar-logo-icon">🔮</div>
+          <div class="sidebar-logo-name">TrixChat</div>
+        </div>
+        <div class="user-badge">
+          <div class="avatar" id="sidebar-avatar" style="background:linear-gradient(135deg,#3ecfff,#7c3aed)">?</div>
+          <div class="user-name" id="sidebar-username">ghost</div>
+          <div class="online-dot"></div>
+        </div>
+      </div>
+      <div class="sidebar-section">Active Rooms</div>
+      <div class="room-list" id="room-list"></div>
+      <div class="sidebar-footer">
+        <button class="new-room-btn" onclick="showNewRoomModal()">＋ New Room</button>
+        <div class="icon-btn" onclick="leaveRoom()">🚪</div>
+      </div>
     </div>
 
-    <div id="chat-screen" class="screen hidden">
-        <header>
-            <div class="room-info">ROOM // <span id="display-room"></span></div>
-            <div class="header-actions">
-                <button id="clear-btn">Clear</button>
-                <span id="display-user" class="user-badge"></span>
+    <div class="chat-main">
+      <div class="chat-header">
+        <div class="hamburger" onclick="openSidebar()"><span></span><span></span><span></span></div>
+        <div class="room-avatar-sm" id="header-room-icon" style="background:linear-gradient(135deg,rgba(62,207,255,0.12),rgba(124,58,237,0.12));">🌀</div>
+        <div class="chat-header-info">
+          <div class="chat-header-name" id="header-room-name">Shadow Lounge</div>
+          <div class="chat-header-sub">
+            <span class="encryption-badge">🔒 E2E</span>
+            <span id="header-members">1 online</span>
+          </div>
+        </div>
+        <div class="countdown-display">⏱ <span id="global-timer-val">5m</span></div>
+        <button class="hdr-btn" onclick="openInfoSheet()">ℹ️</button>
+        <button class="hdr-btn" onclick="nukeChat()">💣</button>
+      </div>
+
+      <div class="messages-area" id="messages"></div>
+
+      <div class="typing-indicator" id="typing-row" style="display:none;">
+        <div class="msg-avatar" id="typing-avatar" style="background:linear-gradient(135deg,#7c3aed,#a78bfa)">?</div>
+        <div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+        <span style="font-size:0.65rem;color:var(--text-muted);margin-left:0.2rem;font-family:'JetBrains Mono',monospace;" id="typing-name"></span>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="input-wrap">
+          <div class="emoji-picker-wrap" id="emoji-picker">
+            <div class="emoji-bar">
+              <button class="emoji-btn" onclick="insertEmoji('😂')">😂</button>
+              <button class="emoji-btn" onclick="insertEmoji('🔥')">🔥</button>
+              <button class="emoji-btn" onclick="insertEmoji('💀')">💀</button>
+              <button class="emoji-btn" onclick="insertEmoji('👀')">👀</button>
+              <button class="emoji-btn" onclick="insertEmoji('🤫')">🤫</button>
+              <button class="emoji-btn" onclick="insertEmoji('🔮')">🔮</button>
+              <button class="emoji-btn" onclick="insertEmoji('💜')">💜</button>
+              <button class="emoji-btn" onclick="insertEmoji('⚡')">⚡</button>
+              <button class="emoji-btn" onclick="insertEmoji('🎯')">🎯</button>
+              <button class="emoji-btn" onclick="insertEmoji('🕵️')">🕵️</button>
+              <button class="emoji-btn" onclick="insertEmoji('🧬')">🧬</button>
+              <button class="emoji-btn" onclick="insertEmoji('🌙')">🌙</button>
             </div>
-        </header>
-
-        <div id="chat-box">
-            <div class="system-message">- Start of conversation -</div>
+          </div>
+          <div class="input-toolbar">
+            <button class="toolbar-btn" onclick="toggleEmoji()">😊</button>
+            <textarea class="msg-input" id="msg-input" placeholder="Type a vanishing message..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            <button class="toolbar-btn" onclick="showToast('🎙 Voice coming soon','warn')">🎙</button>
+            <button class="send-btn" onclick="sendMessage()">➤</button>
+          </div>
         </div>
-
-        <div class="input-area">
-            <button class="attach-btn">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-            </button>
-            <input type="text" id="chat-input" placeholder="Type a message..." autocomplete="off">
-            <button id="send-btn" class="send-btn">&#10148;</button>
+        <div class="input-hints">
+          <div class="hint">⏎ send</div>
+          <div class="hint">⇧⏎ newline</div>
+          <div class="hint hint-right" id="msg-vanish-hint">💨 5m</div>
         </div>
+      </div>
     </div>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="script.js"></script>
+    <div class="info-panel">
+      <div>
+        <div class="panel-label">Room Code</div>
+        <div class="code-display">
+          <div class="code-value" id="room-code-display">——</div>
+          <div class="code-label">// share to invite</div>
+          <button class="copy-btn" onclick="copyCode()">📋 Copy</button>
+        </div>
+      </div>
+      <div>
+        <div class="panel-label">Stats</div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-value c-accent" id="stat-msgs">0</div><div class="stat-label">Messages</div></div>
+          <div class="stat-card"><div class="stat-value c-success" id="stat-online">1</div><div class="stat-label">Online</div></div>
+          <div class="stat-card"><div class="stat-value c-warn" id="stat-vanished">0</div><div class="stat-label">Vanished</div></div>
+          <div class="stat-card"><div class="stat-value c-accent" id="stat-uptime">0m</div><div class="stat-label">Session</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel-label">Members</div>
+        <div class="members-list" id="members-list"></div>
+      </div>
+      <div>
+        <div class="panel-label">Danger Zone</div>
+        <div class="danger-zone">
+          <button class="btn-danger" onclick="nukeChat()">💣 Nuke Chat</button>
+          <button class="btn-danger" onclick="leaveRoom()">🚪 Leave Room</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="sheet-overlay" onclick="closeInfoSheet()"></div>
+<div class="bottom-sheet" id="info-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">🔮 Room Info</div>
+  <div class="sheet-code-box">
+    <div><div style="font-size:0.6rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-bottom:0.2rem;">ROOM CODE</div><div class="sheet-code-val" id="sheet-code-val">——</div></div>
+    <button class="sheet-copy-btn" onclick="copyCode();showToast('📋 Copied!','success')">📋 Copy</button>
+  </div>
+  <div class="sheet-row"><div class="sheet-row-label">Messages Sent</div><div class="sheet-row-val" id="sheet-stat-msgs">0</div></div>
+  <div class="sheet-row"><div class="sheet-row-label">Online Members</div><div class="sheet-row-val" id="sheet-stat-online">1</div></div>
+  <div class="sheet-row"><div class="sheet-row-label">Vanished</div><div class="sheet-row-val" id="sheet-stat-vanished">0</div></div>
+  <div class="sheet-row"><div class="sheet-row-label">Session</div><div class="sheet-row-val" id="sheet-stat-uptime">0m</div></div>
+  <div class="sheet-row"><div class="sheet-row-label">Encryption</div><div class="sheet-row-val" style="color:var(--success)">● E2E Active</div></div>
+  <div class="sheet-actions">
+    <button class="btn-danger" onclick="closeInfoSheet();nukeChat()">💣 Nuke</button>
+    <button class="btn-danger" onclick="leaveRoom()">🚪 Leave</button>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="new-room-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔮 New Secret Room</div>
+    <div class="modal-sub">// create another vanishing space</div>
+    <div class="input-group">
+      <span class="icon">🌀</span>
+      <input class="input-field" id="new-room-name" type="text" placeholder="Room name (optional)..." maxlength="20" autocomplete="off">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="hideModal('new-room-modal')">Cancel</button>
+      <button class="btn-primary" onclick="addNewRoom()">Create →</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="nuke-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">💣 Nuke Everything?</div>
+    <div class="modal-sub">// permanent obliteration</div>
+    <div class="modal-body">All messages will be instantly destroyed. This cannot be undone.</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="hideModal('nuke-modal')">Cancel</button>
+      <button class="btn-danger" onclick="confirmNuke()">💥 Nuke It</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
